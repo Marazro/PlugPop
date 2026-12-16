@@ -51,14 +51,10 @@ final class AppleDevices {
                     key: key)
     }
 
-    /// Für den Test-Button: echtes zuletzt gesehenes Gerät, sonst ein Beispiel.
+    /// Für den Test-Button: immer ein neutrales Beispiel – nie der echte Name des Besitzers
+    /// (sonst landet er in Screenshots und Bildschirmaufnahmen).
     func sampleEvent() -> BubbleEvent {
-        if let latest = known.values.max(by: { $0.seen < $1.seen }) {
-            return Self.event(category: .iPhone, deviceName: latest.name, key: "test-iphone")
-        }
-        let first = NSFullUserName().split(separator: " ").first.map(String.init) ?? NSUserName()
-        return Self.event(category: .iPhone, deviceName: tr("iPhone von \(first)", "\(first)’s iPhone"),
-                          key: "test-iphone")
+        Self.event(category: .iPhone, deviceName: tr("iPhone von Alex", "Alex’s iPhone"), key: "test-iphone")
     }
 
     private func lookup(_ wanted: String, since: Date) -> String? {

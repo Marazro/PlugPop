@@ -20,47 +20,24 @@ struct SettingsView: View {
     @ObservedObject var ui = MenuUIState.shared
     var onTest: (TestKind) -> Void
     var onOpenSettings: () -> Void
-    /// Meldet die echte Höhe, damit das Popover nur dann seine Größe ändert, wenn
-    /// sich der Inhalt wirklich ändert (statt bei jedem Öffnen neu zu messen).
-    var onSizeChange: (CGSize) -> Void = { _ in }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             header
             Divider()
 
-            Text(statusText)
-                .font(.callout)
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
+            // Einladung statt Bedienungsanleitung: den Effekt sollen die Leute selbst erleben
+            VStack(alignment: .leading, spacing: 4) {
+                Text(tr("Steck etwas an – und erlebe den Pop.", "Plug something in – and feel the pop."))
+                    .font(.system(size: 13, weight: .semibold, design: .rounded))
+                Text(statusText)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            .fixedSize(horizontal: false, vertical: true)
 
             if !settings.launchAtLogin && !settings.loginOffered {
                 loginOffer
-            }
-
-            // Vorschau eingeklappt – die ganze Zeile ist klickbar, nicht nur der Pfeil
-            Button {
-                // Ohne Animation: das Popover ändert sonst bei jedem Bild seine Größe (ruckelt)
-                ui.previewExpanded.toggle()
-            } label: {
-                HStack {
-                    Label(tr("Vorschau", "Preview"), systemImage: SymbolCatalog.resolve("sparkles"))
-                        .font(.system(size: 13, weight: .medium))
-                    Spacer()
-                    Image(systemName: "chevron.right")
-                        .font(.system(size: 11, weight: .semibold))
-                        .foregroundStyle(.secondary)
-                        .rotationEffect(.degrees(ui.previewExpanded ? 90 : 0))
-                        .animation(.easeOut(duration: 0.15), value: ui.previewExpanded)
-                }
-                .contentShape(Rectangle())
-                .padding(.vertical, 4)
-                .padding(.horizontal, 6)
-            }
-            .buttonStyle(.plain)
-
-            if ui.previewExpanded {
-                PreviewGrid(onTest: onTest, compact: true)
             }
 
             Divider()
@@ -80,10 +57,6 @@ struct SettingsView: View {
         .padding(16)
         .frame(width: 300)
         .fixedSize(horizontal: false, vertical: true)
-        .background(GeometryReader { g in
-            Color.clear.preference(key: MenuSizeKey.self, value: g.size)
-        })
-        .onPreferenceChange(MenuSizeKey.self) { size in onSizeChange(size) }
     }
 
     /// Einmaliges Angebot: PlugPop bei der Anmeldung starten (Apple möchte das nicht ungefragt).
@@ -117,7 +90,7 @@ struct SettingsView: View {
 
     private var statusText: String {
         let corner = settings.position.label.lowercased()
-        return tr("Aktiv. Blasen erscheinen \(corner).", "Active. Bubbles appear \(corner).")
+        return tr("Aktiv · Blasen erscheinen \(corner)", "Active · bubbles appear \(corner)")
     }
 
     private var header: some View {
@@ -509,8 +482,11 @@ final class SettingsWindowController {
                                      tr("Blasen", "Bubbles"), "bubbles.and.sparkles"))
             tabs.addTabViewItem(item(DetectionPane(settings: settings),
                                      tr("Erkennung", "Detection"), "cable.connector"))
+            #if PLUGPOP_TEST
+            // Vorschau nur in der Testversion – alle anderen erleben den Pop echt
             tabs.addTabViewItem(item(PreviewPane(onTest: onTest),
                                      tr("Vorschau", "Preview"), "sparkles"))
+            #endif
             let w = NSWindow(contentViewController: tabs)
             w.styleMask = [.titled, .closable]
             w.toolbarStyle = .preference

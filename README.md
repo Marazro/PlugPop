@@ -15,7 +15,10 @@
 </p>
 
 <p align="center">
-  <img src="docs/images/bubbles.jpg" width="640" alt="PlugPop bubbles rising from the corner of the screen">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/bubbles-dark.jpg">
+    <img src="docs/images/bubbles.jpg" width="640" alt="PlugPop bubbles rising from the corner of the screen">
+  </picture>
 </p>
 
 ## Features
@@ -31,8 +34,7 @@
 - **Light on battery** – no polling. PlugPop sleeps until macOS reports a new device.
 
 <p align="center">
-  <img src="docs/images/settings-bubbles.jpg" width="420" alt="Bubble settings">
-  <img src="docs/images/settings-preview.jpg" width="420" alt="Preview of all bubble types">
+  <img src="docs/images/settings-bubbles.png" width="480" alt="PlugPop settings">
 </p>
 
 ## Install
@@ -71,13 +73,13 @@ You only need the Xcode Command Line Tools, no Xcode project:
 
 ```sh
 xcode-select --install          # once
-git clone https://github.com/Marazro/PlugPop.git
-cd PlugPop
+git clone https://github.com/Marazro/plugpop.git
+cd plugpop
 ./build.sh                      # → build/PlugPop.app and build/PlugPop.dmg
 open build/PlugPop.app
 ```
 
-`PLUGPOP_TEST=1 ./build.sh` builds a test version with a Dock icon and a menu to trigger every bubble type.
+`PLUGPOP_TEST=1 ./build.sh` builds a test version with a Dock icon, a preview of every bubble type and a menu to trigger them.
 
 ## License
 

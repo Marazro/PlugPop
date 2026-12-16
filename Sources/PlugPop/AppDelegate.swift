@@ -11,7 +11,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var center: EventCenter!
 
     private var statusItem: NSStatusItem?
-    private let statusMenu = NSMenu()
+    private let popover = NSPopover()
 
     private var powerMonitor: PowerMonitor?
     private var usbMonitor: USBMonitor?
@@ -61,6 +61,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             menu.addItem(item)
         }
         menu.addItem(.separator())
+        for (i, name) in ["Hintergrund: durchsichtig", "Hintergrund: hell", "Hintergrund: dunkel (GitHub)"].enumerated() {
+            let item = NSMenuItem(title: name, action: #selector(testBackdrop(_:)), keyEquivalent: "")
+            item.tag = i
+            item.target = self
+            menu.addItem(item)
+        }
+        menu.addItem(.separator())
         menu.addItem(withTitle: tr("PlugPop beenden", "Quit PlugPop"),
                      action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         appItem.submenu = menu
@@ -69,6 +76,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     @objc private func testOpenSettings() { settingsWindow?.show() }
+    /// Nur für Screenshots: Blasen-Fenster mit festem Hintergrund (hell / GitHub-Dunkel)
+    @objc private func testBackdrop(_ sender: NSMenuItem) {
+        let colors: [NSColor] = [.clear, .white, NSColor(srgbRed: 0x0d / 255.0, green: 0x11 / 255.0, blue: 0x17 / 255.0, alpha: 1)]
+        bubbles.setTestBackdrop(colors[sender.tag])
+    }
     @objc private func testBubble(_ sender: NSMenuItem) {
         let kind = TestKind.allCases[sender.tag]
         for event in kind.events { center.post(event, force: true) }
@@ -88,14 +100,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                              force: true)
         }
         after(1.6) { [weak self] in
-            self?.statusItem?.button?.performClick(nil)
+            guard let self, !self.popover.isShown else { return }
+            self.togglePopover(nil)
         }
     }
 
     // MARK: - Menüleiste
 
-    /// Echtes macOS-Menü statt SwiftUI-Popover: öffnet ohne Verzögerung, sieht aus wie
-    /// bei Apple, und die Vorschau ist ein Untermenü – nichts anderes wird ausgeblendet.
     private func setupStatusItem() {
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         if let button = item.button {
@@ -103,84 +114,55 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 ?? NSImage(systemSymbolName: "circle.circle", accessibilityDescription: "PlugPop")
             image?.isTemplate = true
             button.image = image
+            button.target = self
+            button.action = #selector(togglePopover(_:))
         }
+        statusItem = item
+
         let onTest: (TestKind) -> Void = { [weak self] kind in
             for event in kind.events { self?.center.post(event, force: true) }
         }
         settingsWindow = SettingsWindowController(settings: settings, onTest: onTest)
         _ = Updater.shared   // startet die automatische Update-Prüfung, falls eingerichtet
 
-        statusMenu.delegate = self
-        statusMenu.autoenablesItems = false
-        item.menu = statusMenu
-        statusItem = item
-        rebuildMenu()
+        popover.behavior = .transient
+        popover.animates = true
+        let hosting = NSHostingController(rootView: SettingsView(
+            settings: settings,
+            onTest: onTest,
+            onOpenSettings: { [weak self] in
+                self?.popover.performClose(nil)
+                self?.settingsWindow?.show()
+            }))
+        hosting.sizingOptions = []
+        popover.contentViewController = hosting
+        hostingController = hosting
+        // Vorwärmen: Inhalt einmal beim Start aufbauen, damit schon das erste Öffnen flüssig ist
+        fitPopover()
     }
 
-    private func rebuildMenu() {
-        let menu = statusMenu
-        menu.removeAllItems()
+    private var hostingController: NSHostingController<SettingsView>?
 
-        let corner = settings.position.label.lowercased()
-        let header = NSMenuItem(title: "", action: nil, keyEquivalent: "")
-        let title = NSMutableAttributedString(string: "PlugPop\n", attributes: [
-            .font: NSFont.systemFont(ofSize: 13, weight: .bold)])
-        title.append(NSAttributedString(string: tr("Aktiv – Blasen erscheinen \(corner)", "Active – bubbles appear \(corner)"),
-                                        attributes: [.font: NSFont.systemFont(ofSize: 11),
-                                                     .foregroundColor: NSColor.secondaryLabelColor]))
-        header.attributedTitle = title
-        let icon = NSApp.applicationIconImage?.copy() as? NSImage
-        icon?.size = NSSize(width: 28, height: 28)
-        header.image = icon
-        header.isEnabled = false
-        menu.addItem(header)
-        menu.addItem(.separator())
+    /// Größe direkt bei SwiftUI erfragen (ideale Höhe bei 300 pt Breite). Zuverlässig und
+    /// billig, und das Popover wird nur angefasst, wenn sich die Höhe wirklich ändert.
+    private func fitPopover() {
+        guard let hosting = hostingController else { return }
+        let ideal = hosting.sizeThatFits(in: NSSize(width: 300, height: 2000))
+        let size = NSSize(width: 300, height: ceil(ideal.height))
+        if popover.contentSize != size { popover.contentSize = size }
+    }
 
-        // Vorschau als Untermenü mit allen Gerätearten
-        let preview = NSMenuItem(title: tr("Vorschau", "Preview"), action: nil, keyEquivalent: "")
-        preview.image = NSImage(systemSymbolName: "sparkles", accessibilityDescription: nil)
-        let sub = NSMenu()
-        for (i, kind) in TestKind.allCases.enumerated() {
-            let entry = NSMenuItem(title: kind.label, action: #selector(previewBubble(_:)), keyEquivalent: "")
-            entry.tag = i
-            entry.target = self
-            entry.image = NSImage(systemSymbolName: SymbolCatalog.resolve(kind.symbol), accessibilityDescription: nil)
-            sub.addItem(entry)
+    @objc private func togglePopover(_ sender: Any?) {
+        guard let button = statusItem?.button else { return }
+        if popover.isShown {
+            popover.performClose(sender)
+        } else {
+            fitPopover()
+            popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
+            popover.contentViewController?.view.window?.makeKey()
+            NSApp.activate()
         }
-        preview.submenu = sub
-        menu.addItem(preview)
-
-        let login = NSMenuItem(title: tr("Bei Anmeldung starten", "Launch at Login"),
-                               action: #selector(toggleLogin), keyEquivalent: "")
-        login.target = self
-        login.state = settings.launchAtLogin ? .on : .off
-        menu.addItem(login)
-        menu.addItem(.separator())
-
-        let prefs = NSMenuItem(title: tr("Einstellungen …", "Settings…"), action: #selector(openSettings), keyEquivalent: ",")
-        prefs.target = self
-        prefs.image = NSImage(systemSymbolName: "gearshape", accessibilityDescription: nil)
-        menu.addItem(prefs)
-        if Updater.shared.isAvailable {
-            let upd = NSMenuItem(title: tr("Nach Updates suchen …", "Check for Updates…"),
-                                 action: #selector(checkUpdates), keyEquivalent: "")
-            upd.target = self
-            upd.image = NSImage(systemSymbolName: "arrow.triangle.2.circlepath", accessibilityDescription: nil)
-            menu.addItem(upd)
-        }
-        menu.addItem(.separator())
-        let quit = NSMenuItem(title: tr("PlugPop beenden", "Quit PlugPop"),
-                              action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
-        quit.image = NSImage(systemSymbolName: "power", accessibilityDescription: nil)
-        menu.addItem(quit)
     }
-
-    @objc private func previewBubble(_ sender: NSMenuItem) {
-        for event in TestKind.allCases[sender.tag].events { center.post(event, force: true) }
-    }
-    @objc private func toggleLogin() { settings.launchAtLogin.toggle() }
-    @objc private func openSettings() { settingsWindow?.show() }
-    @objc private func checkUpdates() { Updater.shared.checkForUpdates() }
 
     /// Menüleisten-Symbol macht einen kurzen Hüpfer, wenn eine Blase startet.
     private func bounceStatusIcon() {
@@ -233,12 +215,5 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     @objc private func didWake(_ note: Notification) {
         // Geräte melden sich nach dem Aufwachen neu an – keine Blasenflut.
         center.suppress(for: 6)
-    }
-}
-
-extension AppDelegate: NSMenuDelegate {
-    /// Kurz vor dem Öffnen: Häkchen und Position aktuell halten.
-    func menuNeedsUpdate(_ menu: NSMenu) {
-        if menu === statusMenu { rebuildMenu() }
     }
 }

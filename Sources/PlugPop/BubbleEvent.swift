@@ -212,9 +212,9 @@ enum TestKind: String, CaseIterable, Identifiable {
         case .dock:
             return BubbleEvent(category: .dock, title: "CalDigit TS4", subtitle: "Thunderbolt Dock", key: "test-dock")
         case .airpods:
-            let first = NSFullUserName().split(separator: " ").first.map(String.init) ?? NSUserName()
+            // Neutrales Beispiel statt des echten Namens (Screenshots, Bildschirmaufnahmen)
             return BubbleEvent(category: .headphones,
-                               title: tr("AirPods Pro von \(first)", "\(first)’s AirPods Pro"),
+                               title: tr("AirPods Pro von Alex", "Alex’s AirPods Pro"),
                                subtitle: tr("Bluetooth verbunden", "Bluetooth connected"),
                                key: "test-airpods", symbol: "airpodspro")
         }

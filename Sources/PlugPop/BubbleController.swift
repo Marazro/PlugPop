@@ -198,6 +198,13 @@ final class BubbleController {
         }
     }
 
+    #if PLUGPOP_TEST
+    func setTestBackdrop(_ color: NSColor) {
+        panel.backgroundColor = color
+        panel.isOpaque = color.alphaComponent >= 1
+    }
+    #endif
+
     private func stopMouseTracking() {
         mouseTimer?.invalidate()
         mouseTimer = nil
