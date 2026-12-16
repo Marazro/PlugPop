@@ -1,0 +1,17 @@
+# Build-Ergebnisse
+build/
+build-test/
+.build/
+
+# Sparkle wird von build.sh automatisch geladen
+Vendor/
+
+# Private Update-Einstellungen (Schlüssel, Adressen)
+updates.env
+
+# Obsidian-Notiz (privat)
+PlugPop.md
+
+# macOS
+.DS_Store
+._*
