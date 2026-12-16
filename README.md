@@ -22,8 +22,8 @@
 </p>
 
 <p align="center">
-  <a href="docs/video/plugpop-promo-en.mp4"><img src="docs/images/promo.gif" width="360" alt="PlugPop in action: plug in a drive, an iPhone or AirPods and a bubble rises and pops"></a><br>
-  <sub>▶︎ <a href="docs/video/plugpop-promo-en.mp4">Watch the video</a> · <a href="docs/video/plugpop-promo-de.mp4">Video auf Deutsch</a></sub>
+  <a href="docs/video/plugpop-en.mp4"><img src="docs/images/promo.webp" width="360" alt="PlugPop in action: plug in a drive, an iPhone or AirPods and a bubble rises and pops"></a><br>
+  <sub>▶︎ <a href="docs/video/plugpop-en.mp4">Watch the video</a> · <a href="docs/video/plugpop-de.mp4">Video auf Deutsch</a></sub>
 </p>
 
 ## Features
