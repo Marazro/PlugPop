@@ -73,8 +73,8 @@ You only need the Xcode Command Line Tools, no Xcode project:
 
 ```sh
 xcode-select --install          # once
-git clone https://github.com/Marazro/plugpop.git
-cd plugpop
+git clone https://github.com/Marazro/PlugPop.git
+cd PlugPop
 ./build.sh                      # → build/PlugPop.app and build/PlugPop.dmg
 open build/PlugPop.app
 ```
